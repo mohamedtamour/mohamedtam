@@ -1,4 +1,4 @@
-"""Score new beneficiary names with the trained model."""
+"""Score new beneficiary names with the trained model (classical or deep)."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ from decision import decide_batch
 def main() -> None:
     parser = argparse.ArgumentParser(description="Predict gibberish/decision for names")
     parser.add_argument("--model", default="artifacts/gibberish_name_model.joblib")
-    parser.add_argument("--input", required=True, help="CSV/Excel with a 'name' column, or a single name string.")
+    parser.add_argument("--input", required=True, help="CSV/Excel with a name column, or a single name string.")
     parser.add_argument("--name-col", default="name")
     parser.add_argument("--output", default="artifacts/predictions.csv")
     args = parser.parse_args()
 
     bundle = joblib.load(args.model)
-    pipeline = bundle["pipeline"]
+    model = bundle["pipeline"]
     thresholds = bundle["thresholds"]
 
     src = Path(args.input)
@@ -31,7 +31,7 @@ def main() -> None:
         names = [args.input]
         df = pd.DataFrame({args.name_col: names})
 
-    proba = pipeline.predict_proba(names)[:, 1]
+    proba = model.predict_proba(names)[:, 1]
     df["proba_gibberish"] = proba
     df["decision"] = decide_batch(proba, thresholds)
 
